@@ -33,3 +33,6 @@ coverage.xml
 .idea/
 .DS_Store
 Thumbs.db
+
+# Streamlit (dashboard secrets are local-only; config.toml itself IS tracked)
+.streamlit/secrets.toml

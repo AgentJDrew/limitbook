@@ -44,6 +44,13 @@ dev = [
     "mypy>=1.10",
     "ruff>=0.6",
 ]
+# Optional visualization layer (app/dashboard.py). The core engine
+# (`limitbook`, i.e. `dependencies` above) stays stdlib-only on purpose —
+# these are only pulled in by `pip install "limitbook[app]"`.
+app = [
+    "streamlit>=1.50",
+    "plotly>=5.24",
+]
 
 [project.urls]
 Homepage = "https://github.com/AgentJDrew/limitbook"

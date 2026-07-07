@@ -1,0 +1,14 @@
+# Requirements for the optional dashboard (app/dashboard.py), used by
+# Streamlit Community Cloud deploys and standalone `pip install -r`.
+#
+# The core `limitbook` package itself has ZERO runtime dependencies (see
+# pyproject.toml — `dependencies = []`); these two packages are only
+# needed to run this visualization layer, never to use the engine itself.
+#
+# `-e ..` installs limitbook (editable, from the repo root one directory
+# up from app/) so `from limitbook import ...` resolves — this is what
+# lets Streamlit Community Cloud build the app directly from this repo
+# with "Main file path" set to app/dashboard.py and no extra setup.
+-e ..
+streamlit>=1.50
+plotly>=5.24

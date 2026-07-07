@@ -21,6 +21,7 @@ pip install limitbook
 ```
 
 - [Quick example](#quick-example)
+- [Dashboard](#dashboard)
 - [Price-time priority, explained](#price-time-priority-explained)
 - [The maker-price convention](#the-maker-price-convention)
 - [Cancel-replace (modify) semantics](#cancel-replace-modify-semantics)
@@ -61,6 +62,60 @@ book.depth()
 Run `python examples/demo.py` for a longer walkthrough (resting liquidity,
 a crossing limit, a multi-level market sweep, cancel, and modify) with
 full trade + book-state output printed at every step.
+
+## Dashboard
+
+A Streamlit + Plotly visualization layer lives in `app/` — it is an
+**optional extra**, not part of the core engine. The core `limitbook`
+package itself has zero runtime dependencies (`dependencies = []` in
+`pyproject.toml`); `streamlit`/`plotly` are only pulled in by
+`pip install "limitbook[app]"` or `pip install -r app/requirements.txt`,
+and `app/dashboard.py` imports the engine like any other consumer — it
+never becomes a dependency *of* `limitbook`.
+
+```bash
+pip install -e ".[app]"       # or: pip install -r app/requirements.txt
+streamlit run app/dashboard.py
+```
+
+What it shows:
+
+- **Metrics row** — best bid, best ask, spread, and mid, live.
+- **L2 depth chart** — the classic cumulative stepped-area view: green
+  bids stepping down in price away from the mid, red asks stepping up,
+  built with Plotly on a transparent/dark background.
+- **Book ladder** — the top 10 price levels per side, bid columns and ask
+  columns side by side, colored green/red, with per-level size and order
+  count.
+- **Trade tape** — the running list of fills, most recent first.
+- **Sidebar order entry** — submit LIMIT or MARKET orders (side, price,
+  quantity) and watch the book, depth chart, and tape update in place; a
+  "Seed demo book" button populates a realistic two-sided book instantly,
+  and "Reset book" clears it. The book lives in `st.session_state` so it
+  survives every Streamlit rerun instead of resetting on each click.
+
+The theme (`.streamlit/config.toml`) is a custom dark palette — background
+`#0e1117`, panel `#161b22`, text `#e6edf3`, one teal accent `#2dd4bf`
+(`primaryColor`), Inter for the typeface — deliberately not Streamlit's
+default gray.
+
+**Live demo:** deploy for free on
+[Streamlit Community Cloud](https://streamlit.io/cloud) by pointing it at
+this repo with **Main file path** set to `app/dashboard.py` — it reads
+`app/requirements.txt` (which includes an editable install of the repo
+itself, so `from limitbook import ...` resolves) and `.streamlit/config.toml`
+automatically, no extra configuration needed. *(No public deployment is
+linked here yet — this repo is currently local-only; add the deployed URL
+here once it's live.)*
+
+**Verification:** `tests/test_app_smoke.py` imports `app/plotting.py` and
+`app/dashboard.py`, builds every figure/table against an empty book, a
+seeded book, and a book after order submissions, and drives the sidebar
+end-to-end (click "Seed demo book", submit an order) via Streamlit's own
+`streamlit.testing.v1.AppTest` harness — all without a browser. These
+tests are skipped, not failed, in a core-only environment
+(`pytest.importorskip`), so they never affect the "zero dependency" claim
+for the engine itself.
 
 ## Price-time priority, explained
 
@@ -259,16 +314,26 @@ Coverage, organized by the semantics they lock down:
   `@given`-based property test that searches for (and would automatically
   shrink) any violating sequence of up to 200 mixed limit/market/cancel
   operations.
+- **`test_app_smoke.py`** (optional — see [Dashboard](#dashboard)) — the
+  Streamlit + Plotly dashboard's data-prep layer builds valid figures/
+  tables against empty, seeded, and post-trade books; the dashboard page
+  itself is driven end-to-end (seed button, order submission) via
+  `streamlit.testing.v1.AppTest` with no browser required. Skipped, not
+  failed, when `streamlit`/`plotly` aren't installed.
 
 Also run before every commit:
 
 ```bash
 mypy src/limitbook     # strict mode
 ruff check src tests examples
+bandit -r . -c pyproject.toml     # tests/ excluded — see [tool.bandit] in pyproject.toml
 ```
 
-CI (`.github/workflows/ci.yml`) runs the full suite plus `mypy` and `ruff`
-on Python 3.10 through 3.13.
+CI (`.github/workflows/ci.yml`) has two jobs: `test` runs the core suite
+plus `mypy`/`ruff` on Python 3.10-3.13 with **no** streamlit/plotly
+installed (proving the zero-dependency claim); `dashboard` separately
+installs the `app` extra and runs `test_app_smoke.py` + lints `app/`, so a
+dashboard issue never blocks the core engine's build.
 
 ## Scope & limitations
 
@@ -304,6 +369,9 @@ python -m venv .venv
 pip install -e ".[dev]"
 pytest
 ```
+
+To also work on the dashboard: `pip install -e ".[dev,app]"` and
+`streamlit run app/dashboard.py`.
 
 ## License
 

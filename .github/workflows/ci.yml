@@ -8,6 +8,10 @@ on:
 
 jobs:
   test:
+    # Core engine: stdlib-only, no streamlit/plotly installed here on
+    # purpose — this is what proves the zero-dependency claim, and
+    # app/test_app_smoke.py's importorskip guards make it skip cleanly
+    # (not fail) when streamlit/plotly aren't present.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -33,3 +37,26 @@ jobs:
 
       - name: Lint
         run: ruff check src tests examples
+
+  dashboard:
+    # Optional visualization layer: installed and smoke-tested separately
+    # from the core job above, on a single Python version, so a dashboard
+    # issue never blocks the core engine's own green build.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package + dev + app dependencies
+        run: python -m pip install -e ".[dev,app]"
+
+      - name: Run dashboard smoke tests
+        run: pytest tests/test_app_smoke.py
+
+      - name: Lint app/
+        run: ruff check app
