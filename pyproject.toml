@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "limitbook"
+version = "0.1.0"
+description = "A zero-dependency limit-order-book matching engine with strict price-time priority"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Andrew Lazzeroni", email = "andrewlazz8@gmail.com" },
+]
+requires-python = ">=3.10"
+keywords = [
+    "limit-order-book",
+    "matching-engine",
+    "market-microstructure",
+    "order-book",
+    "trading",
+    "exchange",
+    "price-time-priority",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "hypothesis>=6.100",
+    "mypy>=1.10",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/AgentJDrew/limitbook"
+Repository = "https://github.com/AgentJDrew/limitbook"
+Issues = "https://github.com/AgentJDrew/limitbook/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/limitbook"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+packages = ["limitbook"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.bandit]
+# Scan the shipped library + runnable example only. `tests/` is excluded
+# deliberately: bandit's B101 flags every `assert`, which is pytest's own
+# idiomatic assertion mechanism there, not a security concern — scanning
+# tests for "assert used" is pure noise. All B101 sites in the library
+# itself (src/limitbook) were removed by converting them to unconditional
+# BookInvariantError checks, which do not get stripped under `python -O`.
+exclude_dirs = ["tests", ".venv"]
